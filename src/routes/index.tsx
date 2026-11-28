@@ -103,7 +103,11 @@ function Home() {
           <Link
             key={item.to}
             {...(item.to === "/ufpe"
-              ? { to: "/$slug" as const, params: { slug: "ufpe" } }
+              ? {
+                  to: "/$slug" as const,
+                  params: { slug: "ufpe" },
+                  search: { from: "home" as const },
+                }
               : { to: item.to })}
             title={item.desc}
             className="group flex items-center gap-2 text-base text-ink"

@@ -6,8 +6,17 @@ import { useCopy, usePrefs } from "@/lib/prefs";
 
 const SITE_URL = "https://mateusataide.com/";
 
+/**
+ * Where the visitor came from, so "back" returns there: the home page links
+ * here with ?from=home; without it (the Work list, a shared link) back goes
+ * to Work.
+ */
+type Search = { from?: "home" };
+
 export const Route = createFileRoute("/$slug")({
   component: EntryPage,
+  validateSearch: (search: Record<string, unknown>): Search =>
+    search.from === "home" ? { from: "home" } : {},
   loader: ({ params }) => {
     const entry = copy.en.entries.find((item) => item.slug === params.slug);
     if (!entry) throw notFound();
@@ -36,6 +45,7 @@ function hostOf(url: string) {
 
 function EntryPage() {
   const { slug } = Route.useParams();
+  const { from } = Route.useSearch();
   const t = useCopy();
   const { lang } = usePrefs();
 
@@ -45,9 +55,15 @@ function EntryPage() {
 
   return (
     <Page tight>
-      <Link to="/work" className="text-sm text-muted transition-colors hover:text-ink">
-        ← {t.backWork}
-      </Link>
+      {from === "home" ? (
+        <Link to="/" className="text-sm text-muted transition-colors hover:text-ink">
+          ← {t.back}
+        </Link>
+      ) : (
+        <Link to="/work" className="text-sm text-muted transition-colors hover:text-ink">
+          ← {t.backWork}
+        </Link>
+      )}
 
       {/* Keyed so a language switch or a "next" hop re-runs the entrance. */}
       <article key={`${slug}-${t.back}`} className="blur-in mt-8">
@@ -170,7 +186,7 @@ function EntryPage() {
 
       <nav className="mt-20 text-base">
         <span className="text-muted">{t.next}: </span>
-        <Link to="/$slug" params={{ slug: next.slug }} className="hl text-ink">
+        <Link to="/$slug" params={{ slug: next.slug }} search={{ from }} className="hl text-ink">
           {next.name}
         </Link>
       </nav>

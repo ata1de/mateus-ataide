@@ -198,7 +198,6 @@ export const copy: Record<Lang, Copy> = {
         ],
         story: [
           "At Stone, one of Brazil's largest payment acquirers, I built the queue that ingests telemetry from the card machines: 5 million payment terminals, about 12 million events a day.",
-          "Keeping it correct while consumers crash, messages are retried and traffic spikes showed me that my hardest problems are open questions: how should a distributed system stay consistent and available when parts of it fail or slow down? I want to study this as research at EPFL.",
         ],
         roles: [
           {
@@ -430,7 +429,6 @@ export const copy: Record<Lang, Copy> = {
         ],
         story: [
           "Na Stone, uma das maiores credenciadoras de pagamento do Brasil, construí a fila que ingere a telemetria das maquininhas: 5 milhões de terminais de pagamento, cerca de 12 milhões de eventos por dia.",
-          "Mantê-la correta enquanto consumidores caem, mensagens são reprocessadas e o tráfego dá picos me mostrou que meus problemas mais difíceis são perguntas em aberto: como um sistema distribuído deve continuar consistente e disponível quando partes dele falham ou ficam lentas? Quero estudar isso como pesquisa na EPFL.",
         ],
         roles: [
           {

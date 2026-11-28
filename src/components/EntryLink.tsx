@@ -8,7 +8,7 @@ const CARD_W = 248;
 const CARD_H = 155;
 
 /**
- * A company or school named in running text: its logo, then its name,
+ * A company or school named in running text (on the home page): its logo, then its name,
  * linking to its page.
  *
  * On hover (fine pointers only) the rest of the page blurs away and a card
@@ -61,6 +61,7 @@ export function EntryLink({ entry }: { entry: Pick<Entry, "slug" | "name" | "ima
       <Link
         to="/$slug"
         params={{ slug: entry.slug }}
+        search={{ from: "home" }}
         className={`hl relative whitespace-nowrap text-ink ${open ? "z-50" : ""}`}
         onPointerEnter={(event) => {
           if (!hoverable()) return;
