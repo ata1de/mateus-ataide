@@ -59,73 +59,108 @@ export const spans: Record<string, { from: string; to?: string }> = {
   ufpe: { from: "2023-01" },
 };
 
+/**
+ * A run of prose. `{ slug }` is a link to that entry's page, with its logo;
+ * `{ post, text }` links to one of my articles; `{ b }` is a figure worth
+ * reading at a glance, set in ink.
+ */
+export type Rich = (string | { slug: string } | { post: string; text: string } | { b: string })[];
+
 type Copy = {
-  greeting: (day: number) => string;
-  headline: { before: string; mark: string; after: string };
-  about: string[];
-  aboutLast: { before: string; link: string; after: string };
-  lists: { work: string; school: string; writing: string; reading: string };
-  reads: { title: string; author: string; cover: string; url: string }[];
-  allWriting: string;
+  role: string;
+  /** The bio: short paragraphs naming every company and school with a link. */
+  intro: Rich[];
+  findMe: { on: string; or: string; copied: string; copy: string };
+  onSite: {
+    title: string;
+    items: { to: "/work" | "/writing" | "/ufpe"; letter: string; label: string; desc: string }[];
+  };
+  lists: { work: string; school: string; writing: string };
+  work: { title: string; intro: string };
+  writing: {
+    title: string;
+    intro: string;
+    original: string;
+    minRead: (minutes: number) => string;
+    langName: Record<Lang, string>;
+  };
   /** Tag on the stint that is still going. */
   now: string;
   back: string;
   next: string;
+  /** Back link on an entry page. */
+  backWork: string;
+  backWriting: string;
   visit: string;
   figures: string;
   news: string;
-  footer: string;
   notFound: { title: string; body: string; home: string };
   theme: { light: string; dark: string };
   entries: Entry[];
 };
 
-const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const DAYS_PT = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
-
 export const copy: Record<Lang, Copy> = {
   en: {
-    greeting: (day) => `Happy ${DAYS_EN[day]}`,
-    headline: { before: "Hi, I'm ", mark: "Mateus", after: "" },
-    about: [
-      "I'm a software engineer from Brazil, building payments at Stone.",
-      "I'm deeply ambitious. I want to build big things and be close to the people who do. I'm on my way to becoming a polyglot, and I want to see as many countries as I can, keeping each one in photographs.",
-      "I'm afraid of the sea and still dream of sailing it, far. Hypocritical, I know. Someday I'll have a long-haired dachshund and a cat.",
+    role: "Software Engineer",
+    intro: [
+      [
+        "Software engineer at ",
+        { slug: "stone" },
+        ", where I built the queue that ingests telemetry from ",
+        { b: "5M card machines" },
+        ", about ",
+        { b: "12M events a day" },
+        ".",
+      ],
+      [
+        "Before that, I led the fintech squad at ",
+        { slug: "amigo-tech" },
+        ", on a platform processing ",
+        { b: "R$60M+ a month" },
+        ", and at ",
+        { slug: "robbin" },
+        " helped cut payment reprocessing from an hour to ",
+        { b: "under 2 minutes" },
+        ". I study computer technology at ",
+        { slug: "ufpe" },
+        ".",
+      ],
     ],
-    aboutLast: {
-      before: "If you want to chat, ",
-      link: "write to me",
-      after: ".",
+    findMe: { on: "Find me on", or: "or", copied: "Copied to clipboard", copy: "Copy email" },
+    onSite: {
+      title: "On this site",
+      items: [
+        { to: "/work", letter: "W", label: "Work", desc: "Where I've built things, and what" },
+        {
+          to: "/writing",
+          letter: "A",
+          label: "Articles",
+          desc: "Notes on cloud costs, APIs and mobile",
+        },
+        { to: "/ufpe", letter: "S", label: "School", desc: "Computer science at UFPE" },
+      ],
     },
-    lists: { work: "Work", school: "School", writing: "Writing", reading: "Recent reads" },
-    reads: [
-      {
-        title: "Steve Jobs",
-        author: "Walter Isaacson",
-        cover: "/images/books/steve-jobs.webp",
-        url: "https://www.goodreads.com/book/show/11084145",
-      },
-      {
-        title: "The Picture of Dorian Gray",
-        author: "Oscar Wilde",
-        cover: "/images/books/dorian-gray.webp",
-        url: "https://www.goodreads.com/book/show/5297",
-      },
-      {
-        title: "Ikigai",
-        author: "Héctor García & Francesc Miralles",
-        cover: "/images/books/ikigai.webp",
-        url: "https://www.goodreads.com/book/show/40534545",
-      },
-    ],
-    allWriting: "Everything on Medium",
+    lists: { work: "Work", school: "School", writing: "Writing" },
+    work: {
+      title: "Work",
+      intro:
+        "Payments, credit and the infrastructure under them. Pick a place to see what I did there.",
+    },
+    writing: {
+      title: "Articles",
+      intro: "Things I've learned the slow way, written down so you don't have to.",
+      original: "First published on Medium",
+      minRead: (minutes) => `${minutes} min read`,
+      langName: { en: "English", pt: "Portuguese" },
+    },
     now: "Now",
     back: "Mateus",
     next: "Next",
+    backWork: "Work",
+    backWriting: "Articles",
     visit: "Visit",
     figures: "In numbers",
     news: "In the news",
-    footer: "Made in Brazil, highlighter in hand.",
     notFound: {
       title: "Nothing here",
       body: "This page doesn't exist. It may have moved, or the link has a typo.",
@@ -139,7 +174,8 @@ export const copy: Record<Lang, Copy> = {
         name: "Stone",
         years: "2026 –",
         site: "https://www.stone.com.br",
-        blurb: "Brazilian fintech — payments, banking and credit for merchants.",
+        blurb:
+          "One of Brazil's largest payment acquirers — payments, banking and credit for merchants.",
         image: {
           src: "/images/stone.webp",
           alt: "Stone's card machine",
@@ -161,13 +197,22 @@ export const copy: Record<Lang, Copy> = {
           },
         ],
         story: [
-          "Stone is one of the largest fintechs in Brazil. I joined in September 2026 as a software engineer, working on payment systems that run across roughly 5 million POS terminals and reach more than 5 million clients.",
-          "It's early days. This page will fill up as the work does.",
+          "At Stone, one of Brazil's largest payment acquirers, I built the queue that ingests telemetry from the card machines: 5 million payment terminals, about 12 million events a day.",
+          "Keeping it correct while consumers crash, messages are retried and traffic spikes showed me that my hardest problems are open questions: how should a distributed system stay consistent and available when parts of it fail or slow down? I want to study this as research at EPFL.",
         ],
-        roles: [{ title: "Software Engineer", period: "Sep 2026 – present", bullets: [] }],
+        roles: [
+          {
+            title: "Software Engineer",
+            period: "Sep 2026 – present",
+            bullets: [
+              "Built the queue that ingests telemetry from Stone's card machines: 5M payment terminals, ~12M events a day.",
+              "Kept it correct through consumer crashes, message retries and traffic spikes.",
+            ],
+          },
+        ],
         figures: [
-          { value: "~5M", label: "POS terminals" },
-          { value: "5M+", label: "clients reached" },
+          { value: "5M", label: "payment terminals sending telemetry" },
+          { value: "~12M", label: "events ingested a day" },
         ],
       },
       {
@@ -288,47 +333,66 @@ export const copy: Record<Lang, Copy> = {
   },
 
   pt: {
-    greeting: (day) => (day === 0 || day === 6 ? `Bom ${DAYS_PT[day]}` : `Boa ${DAYS_PT[day]}`),
-    headline: { before: "Oi, eu sou o ", mark: "Mateus", after: "" },
-    about: [
-      "Sou engenheiro de software, do Brasil, e construo pagamentos na Stone.",
-      "Sou extremamente ambicioso. Quero construir coisas grandes e estar perto de quem faz o mesmo. Estou no caminho para ser poliglota e quero conhecer o máximo de países que conseguir, guardando cada um em fotografia.",
-      "Tenho medo do mar e, mesmo assim, sonho em velejar bem longe. Hipócrita, eu sei. Um dia vou ter um salsicha peludo e um gato.",
+    role: "Engenheiro de Software",
+    intro: [
+      [
+        "Engenheiro de software na ",
+        { slug: "stone" },
+        ", onde construí a fila que ingere a telemetria de ",
+        { b: "5M de maquininhas" },
+        ", cerca de ",
+        { b: "12M de eventos por dia" },
+        ".",
+      ],
+      [
+        "Antes, liderei o squad de fintech da ",
+        { slug: "amigo-tech" },
+        ", numa plataforma que processa ",
+        { b: "R$60M+ por mês" },
+        ", e na ",
+        { slug: "robbin" },
+        " ajudei a levar o reprocessamento de pagamentos de uma hora para ",
+        { b: "menos de 2 minutos" },
+        ". Estudo tecnologia da computação na ",
+        { slug: "ufpe" },
+        ".",
+      ],
     ],
-    aboutLast: {
-      before: "Se quiser conversar, ",
-      link: "me escreve",
-      after: ".",
+    findMe: { on: "Me encontre no", or: "ou", copied: "Copiado", copy: "Copiar email" },
+    onSite: {
+      title: "Neste site",
+      items: [
+        { to: "/work", letter: "T", label: "Trabalho", desc: "Onde construí coisas, e o quê" },
+        {
+          to: "/writing",
+          letter: "A",
+          label: "Artigos",
+          desc: "Notas sobre custos na nuvem, APIs e mobile",
+        },
+        { to: "/ufpe", letter: "E", label: "Estudo", desc: "Computação na UFPE" },
+      ],
     },
-    lists: { work: "Trabalho", school: "Estudo", writing: "Escrita", reading: "Leituras recentes" },
-    reads: [
-      {
-        title: "Steve Jobs",
-        author: "Walter Isaacson",
-        cover: "/images/books/steve-jobs.webp",
-        url: "https://www.goodreads.com/book/show/11084145",
-      },
-      {
-        title: "The Picture of Dorian Gray",
-        author: "Oscar Wilde",
-        cover: "/images/books/dorian-gray.webp",
-        url: "https://www.goodreads.com/book/show/5297",
-      },
-      {
-        title: "Ikigai",
-        author: "Héctor García & Francesc Miralles",
-        cover: "/images/books/ikigai.webp",
-        url: "https://www.goodreads.com/book/show/40534545",
-      },
-    ],
-    allWriting: "Tudo no Medium",
+    lists: { work: "Trabalho", school: "Estudo", writing: "Escrita" },
+    work: {
+      title: "Trabalho",
+      intro:
+        "Pagamentos, crédito e a infraestrutura por baixo deles. Escolha um lugar para ver o que fiz lá.",
+    },
+    writing: {
+      title: "Artigos",
+      intro: "Coisas que aprendi do jeito difícil, escritas para você não precisar.",
+      original: "Publicado originalmente no Medium",
+      minRead: (minutes) => `${minutes} min de leitura`,
+      langName: { en: "Inglês", pt: "Português" },
+    },
     now: "Atual",
     back: "Mateus",
     next: "Próximo",
+    backWork: "Trabalho",
+    backWriting: "Artigos",
     visit: "Visitar",
     figures: "Em números",
     news: "Na mídia",
-    footer: "Feito no Brasil, com marca-texto na mão.",
     notFound: {
       title: "Nada por aqui",
       body: "Essa página não existe. Ela pode ter mudado de lugar, ou o link tem um erro de digitação.",
@@ -342,7 +406,8 @@ export const copy: Record<Lang, Copy> = {
         name: "Stone",
         years: "2026 –",
         site: "https://www.stone.com.br",
-        blurb: "Fintech brasileira — pagamentos, conta PJ e crédito para quem empreende.",
+        blurb:
+          "Uma das maiores credenciadoras do Brasil — pagamentos, conta PJ e crédito para quem empreende.",
         image: {
           src: "/images/stone.webp",
           alt: "A maquininha da Stone",
@@ -364,13 +429,22 @@ export const copy: Record<Lang, Copy> = {
           },
         ],
         story: [
-          "A Stone é uma das maiores fintechs do Brasil. Entrei em setembro de 2026 como engenheiro de software, trabalhando em sistemas de pagamento que rodam em cerca de 5 milhões de maquininhas e alcançam mais de 5 milhões de clientes.",
-          "Ainda é o começo. Essa página vai crescendo junto com o trabalho.",
+          "Na Stone, uma das maiores credenciadoras de pagamento do Brasil, construí a fila que ingere a telemetria das maquininhas: 5 milhões de terminais de pagamento, cerca de 12 milhões de eventos por dia.",
+          "Mantê-la correta enquanto consumidores caem, mensagens são reprocessadas e o tráfego dá picos me mostrou que meus problemas mais difíceis são perguntas em aberto: como um sistema distribuído deve continuar consistente e disponível quando partes dele falham ou ficam lentas? Quero estudar isso como pesquisa na EPFL.",
         ],
-        roles: [{ title: "Engenheiro de Software", period: "set 2026 – atual", bullets: [] }],
+        roles: [
+          {
+            title: "Engenheiro de Software",
+            period: "set 2026 – atual",
+            bullets: [
+              "Construí a fila que ingere a telemetria das maquininhas da Stone: 5M de terminais de pagamento, ~12M de eventos por dia.",
+              "Mantive a fila correta diante de quedas de consumidores, reprocessamento de mensagens e picos de tráfego.",
+            ],
+          },
+        ],
         figures: [
-          { value: "~5M", label: "maquininhas" },
-          { value: "5M+", label: "clientes alcançados" },
+          { value: "5M", label: "terminais de pagamento enviando telemetria" },
+          { value: "~12M", label: "eventos ingeridos por dia" },
         ],
       },
       {

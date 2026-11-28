@@ -1,11 +1,15 @@
 import { Link } from "@tanstack/react-router";
 
-import { contact, type Lang } from "@/lib/content";
+import { Mountains } from "@/components/Mountains";
+import { type Lang } from "@/lib/content";
 import { useCopy, usePrefs } from "@/lib/prefs";
 
 const LANGS: Lang[] = ["en", "pt"];
 
-/** Shared page frame: a narrow left-aligned column with the bar on top and links below. */
+/** The reading column every page shares. */
+export const COLUMN = "mx-auto w-full max-w-[600px] px-6 sm:px-8";
+
+/** Shared page frame: a narrow left-aligned column with the bar on top, the landscape below. */
 export function Page({
   children,
   tight = false,
@@ -15,11 +19,19 @@ export function Page({
   tight?: boolean;
 }) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[640px] flex-col px-6 sm:px-8">
-      <TopBar />
-      <main className={`flex-1 pb-24 ${tight ? "pt-10 sm:pt-14" : "pt-[12vh] sm:pt-[16vh]"}`}>
-        {children}
-      </main>
+    <div className="flex min-h-dvh flex-col">
+      <div className={`${COLUMN} flex flex-1 flex-col`}>
+        <TopBar />
+        <main
+          className={
+            tight
+              ? "pt-10 pb-20 sm:pt-14"
+              : "flex flex-1 flex-col pt-[clamp(8px,3vh,72px)] pb-[clamp(8px,3.5vh,96px)] sm:pt-[clamp(8px,5vh,72px)] sm:pb-[clamp(8px,6vh,96px)] [@media(max-height:640px)]:pt-[3vh] [@media(max-height:640px)]:pb-[3vh]"
+          }
+        >
+          {children}
+        </main>
+      </div>
       <Footer />
     </div>
   );
@@ -30,7 +42,7 @@ function TopBar() {
   const t = useCopy();
 
   return (
-    <header className="flex items-center justify-between pt-7 text-sm text-muted">
+    <header className="flex items-center justify-between pt-7 text-sm text-muted [@media(max-height:640px)]:pt-4">
       <Link to="/" className="text-ink transition-opacity hover:opacity-70">
         Mateus Ataide
       </Link>
@@ -68,49 +80,41 @@ function TopBar() {
   );
 }
 
-function Footer() {
-  const t = useCopy();
+const ICONS = {
+  x: "M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.9-6.4L6.3 22H3.2l7.3-8.3L1 2h6.4l4.4 5.8L18.9 2Zm-1.1 18h1.7L6.3 3.9H4.5L17.8 20Z",
+  github:
+    "M12 .5C5.73.5.5 5.73.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z",
+  linkedin:
+    "M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.5h4V21H3V9.5Zm6.5 0h3.8v1.6h.06c.53-1 1.83-2.06 3.77-2.06 4.03 0 4.77 2.65 4.77 6.1V21h-4v-5.1c0-1.22-.02-2.78-1.7-2.78-1.7 0-1.96 1.33-1.96 2.7V21h-4V9.5Z",
+  medium:
+    "M13.5 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Zm7.1 0c0 3.4-1.45 6.2-3.25 6.2S14.1 15.4 14.1 12s1.46-6.2 3.25-6.2 3.25 2.8 3.25 6.2ZM24 12c0 3.05-.51 5.52-1.14 5.52-.63 0-1.14-2.47-1.14-5.52s.51-5.52 1.14-5.52C23.49 6.48 24 8.95 24 12Z",
+};
 
+export function BrandIcon({
+  name,
+  className = "size-4",
+}: {
+  name: keyof typeof ICONS;
+  className?: string;
+}) {
   return (
-    <footer className="flex flex-col gap-3 border-t border-rule py-7 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-      <span>{t.footer}</span>
-      <nav className="flex gap-5">
-        <a href={`mailto:${contact.email}`} className="transition-colors hover:text-ink">
-          Email
-        </a>
-        <a
-          href={contact.github}
-          target="_blank"
-          rel="noreferrer"
-          className="transition-colors hover:text-ink"
-        >
-          GitHub
-        </a>
-        <a
-          href={contact.linkedin}
-          target="_blank"
-          rel="noreferrer"
-          className="transition-colors hover:text-ink"
-        >
-          LinkedIn
-        </a>
-        <a
-          href={contact.x}
-          target="_blank"
-          rel="noreferrer"
-          className="transition-colors hover:text-ink"
-        >
-          X
-        </a>
-        <a
-          href={contact.medium}
-          target="_blank"
-          rel="noreferrer"
-          className="transition-colors hover:text-ink"
-        >
-          Medium
-        </a>
-      </nav>
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+const SCENE_HEIGHT =
+  "h-[140px] w-full sm:h-[clamp(150px,min(22vw,26vh),320px)] [@media(min-height:700px)]:sm:h-[clamp(150px,min(22vw,34vh),440px)]";
+
+/** The landscape, captioned with where the painting's view was taken. */
+function Footer() {
+  return (
+    <footer className="relative mt-2 text-sm">
+      <Mountains className={SCENE_HEIGHT} />
+      <p className="sand-writing absolute right-[4%] bottom-[6%] font-medium">
+        Chile — Laguna del Inca
+      </p>
     </footer>
   );
 }

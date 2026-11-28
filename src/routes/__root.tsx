@@ -10,7 +10,6 @@ import {
 } from "@tanstack/react-router";
 
 import { Page } from "@/components/Chrome";
-import { Marker } from "@/components/Marker";
 import { PrefsProvider, THEME_BOOT, useCopy } from "@/lib/prefs";
 import appCss from "../styles.css?url";
 
@@ -90,7 +89,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap",
       },
       { rel: "stylesheet", href: appCss },
     ],
@@ -109,10 +108,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <PrefsProvider>
-          {children}
-          <Marker />
-        </PrefsProvider>
+        <PrefsProvider>{children}</PrefsProvider>
         <Scripts />
       </body>
     </html>

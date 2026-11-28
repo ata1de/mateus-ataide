@@ -1,10 +1,12 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
-import { Page } from "@/components/Chrome";
-import { contact, spans, type Entry, type Kind } from "@/lib/content";
-import { getPosts } from "@/lib/medium";
-import { useCopy, usePrefs } from "@/lib/prefs";
+import avatar from "@/assets/avatar.jpg";
+import { BrandIcon, Page } from "@/components/Chrome";
+import { EntryLink } from "@/components/EntryLink";
+import { posts } from "@/content/posts";
+import { contact } from "@/lib/content";
+import { useCopy } from "@/lib/prefs";
 
 const SITE_URL = "https://mateusataide.com/";
 
@@ -13,7 +15,6 @@ const DESCRIPTION =
 
 export const Route = createFileRoute("/")({
   component: Home,
-  loader: () => getPosts(),
   head: () => ({
     meta: [
       { title: "Mateus Ataide" },
@@ -26,241 +27,152 @@ export const Route = createFileRoute("/")({
   }),
 });
 
+/** Staggers the blur-in of each block on the page. */
+const step = (i: number) => ({ animationDelay: `${0.09 * i}s` }) as CSSProperties;
+
+/**
+ * Flexible room between blocks: it grows to spread the page down to the
+ * landscape on tall screens and shrinks to `min` on short ones, so the home
+ * page always fits without scrolling.
+ */
+function Gap({ min = 12, max = 48 }: { min?: number; max?: number }) {
+  return <div aria-hidden className="flex-1" style={{ minHeight: min, maxHeight: max }} />;
+}
+
+const PROSE = "text-[0.9375rem] leading-[1.65] text-ink-soft sm:text-base";
+
 function Home() {
   const t = useCopy();
-  const { lang } = usePrefs();
-  const posts = Route.useLoaderData();
-
-  // The weekday depends on the visitor's clock, so it's only known after mount.
-  const [day, setDay] = useState<number | null>(null);
-  useEffect(() => setDay(new Date().getDay()), []);
-
-  const of = (kind: Kind) => t.entries.filter((entry) => entry.kind === kind);
 
   return (
     <Page>
-      <p className="h-5 text-sm text-muted" aria-hidden={day === null}>
-        {day !== null && <span className="rise inline-block">{t.greeting(day)}</span>}
-      </p>
+      <header className="blur-in flex items-center gap-3.5" style={step(0)}>
+        <img
+          src={avatar}
+          alt="Mateus Ataide"
+          width={44}
+          height={44}
+          className="size-11 rounded-full object-cover ring-1 ring-rule"
+        />
+        <div>
+          <h1 className="text-base leading-tight font-medium text-ink">Mateus Ataide</h1>
+          <p className="mt-0.5 text-sm text-muted">{t.role}</p>
+        </div>
+      </header>
 
-      <h1 className="mt-4 max-w-[16ch] text-display leading-[1.05] font-medium tracking-[-0.035em] text-ink">
-        {t.headline.before}
-        <span className="mark-in">{t.headline.mark}</span>
-        {t.headline.after}
-      </h1>
+      <Gap min={16} max={56} />
+      {t.intro.map((paragraph, p) => (
+        <div key={p} className="contents">
+          {p > 0 && <Gap min={10} max={28} />}
+          <p className={`blur-in ${PROSE}`} style={step(2 + p)}>
+            {paragraph.map((part, i) => {
+              if (typeof part === "string") return part;
+              if ("b" in part)
+                return (
+                  <strong key={i} className="font-medium text-ink">
+                    {part.b}
+                  </strong>
+                );
+              if ("post" in part)
+                return (
+                  <Link
+                    key={i}
+                    to="/writing/$slug"
+                    params={{ slug: part.post }}
+                    className="hl text-ink"
+                  >
+                    {part.text}
+                  </Link>
+                );
+              const entry = t.entries.find((item) => item.slug === part.slug);
+              return entry ? <EntryLink key={i} entry={entry} /> : null;
+            })}
+          </p>
+        </div>
+      ))}
+      <Gap min={10} max={28} />
+      <FindMe className={`blur-in ${PROSE}`} style={step(2 + t.intro.length)} />
 
-      <div className="mt-12 max-w-[58ch] space-y-5 text-base leading-[1.7] text-ink-soft">
-        {t.about.map((paragraph) => (
-          <p key={paragraph}>{paragraph}</p>
-        ))}
-        <p>
-          {t.aboutLast.before}
-          <a href={`mailto:${contact.email}`} className="hl text-ink">
-            {t.aboutLast.link}
-          </a>
-          {t.aboutLast.after}
-        </p>
-      </div>
-
-      <Timeline
-        className="mt-16"
-        groups={[
-          { label: t.lists.work, entries: of("work") },
-          { label: t.lists.school, entries: of("school") },
-        ]}
-        nowLabel={t.now}
-      />
-
-      <section className="mt-12">
-        <h2 className="text-sm text-muted">{t.lists.reading}</h2>
-        <ul className="mt-3 space-y-2.5">
-          {t.reads.map((book) => (
-            <li key={book.title} className="flex items-center gap-3 text-base">
-              <img
-                src={book.cover}
-                alt=""
-                width={14}
-                height={21}
-                loading="lazy"
-                className="h-[21px] w-[14px] shrink-0 rounded-[2px] object-cover ring-1 ring-rule"
-              />
-              <a href={book.url} target="_blank" rel="noreferrer" className="hl min-w-0 text-ink">
-                {book.title}
-              </a>
-              <span className="ml-auto shrink-0 pl-3 text-sm text-muted">{book.author}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {posts.length > 0 && (
-        <section className="mt-12">
-          <h2 className="text-sm text-muted">{t.lists.writing}</h2>
-          <ul className="mt-3 space-y-2.5">
-            {posts.map((post) => (
-              <li key={post.url} className="flex items-baseline justify-between gap-6 text-base">
-                <a href={post.url} target="_blank" rel="noreferrer" className="hl text-ink">
-                  {post.title}
-                </a>
-                {post.date && (
-                  <span className="shrink-0 text-sm text-muted tabular-nums">
-                    {new Date(post.date).toLocaleDateString(lang === "pt" ? "pt-BR" : "en", {
-                      month: "short",
-                      year: "numeric",
-                      timeZone: "UTC",
-                    })}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          <a
-            href={contact.medium}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-4 inline-block text-sm text-muted transition-colors hover:text-ink"
+      <Gap min={16} max={56} />
+      <nav
+        aria-label={t.onSite.title}
+        className="blur-in flex flex-wrap gap-x-5 gap-y-2"
+        style={step(3 + t.intro.length)}
+      >
+        {t.onSite.items.map((item) => (
+          <Link
+            key={item.to}
+            {...(item.to === "/ufpe"
+              ? { to: "/$slug" as const, params: { slug: "ufpe" } }
+              : { to: item.to })}
+            title={item.desc}
+            className="group flex items-center gap-2 text-base text-ink"
           >
-            {t.allWriting}
-          </a>
-        </section>
-      )}
+            <span className="grid size-6 shrink-0 place-items-center rounded-[6px] border border-rule bg-paper text-xs font-medium text-ink-soft transition-colors group-hover:border-accent group-hover:bg-accent group-hover:text-white">
+              {item.letter}
+            </span>
+            <span className="hl">{item.label}</span>
+            {item.to === "/writing" && (
+              <span className="text-sm text-muted tabular-nums">{posts.length}</span>
+            )}
+          </Link>
+        ))}
+      </nav>
     </Page>
   );
 }
 
-const AXIS_START = monthIndex("2023-01");
+function FindMe({ className = "", style }: { className?: string; style?: CSSProperties }) {
+  const t = useCopy();
+  const [copied, setCopied] = useState(false);
 
-function monthIndex(ym: string) {
-  const [year, month] = ym.split("-").map(Number);
-  return year * 12 + (month - 1);
-}
-
-/**
- * Work and school on one shared time axis, so the dates read at a glance. The
- * stint that is still going is drawn in marker yellow; past ones in grey.
- */
-function Timeline({
-  groups,
-  nowLabel,
-  className = "",
-}: {
-  groups: { label: string; entries: Entry[] }[];
-  nowLabel: string;
-  className?: string;
-}) {
-  const today = new Date();
-  // One month past today, so an ongoing bar visibly runs up to the edge.
-  const end = today.getFullYear() * 12 + today.getMonth() + 1;
-  const pct = (month: number) => ((month - AXIS_START) / (end - AXIS_START)) * 100;
-
-  const firstYear = Math.floor(AXIS_START / 12);
-  const years = Array.from(
-    { length: Math.floor(end / 12) - firstYear + 1 },
-    (_, i) => firstYear + i,
-  );
-
-  // Bars stay collapsed until the timeline is on screen, then grow in order.
-  const ref = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(false);
   useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShown(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.4 },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  let order = 0;
+    if (!copied) return;
+    const id = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(id);
+  }, [copied]);
 
-  const row =
-    "grid grid-cols-[7.5rem_1fr_4rem] items-center gap-x-3 sm:grid-cols-[10rem_1fr_5rem] sm:gap-x-4";
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(contact.email);
+      setCopied(true);
+    } catch {
+      // No clipboard (insecure context, denied): fall back to the mail client.
+      location.href = `mailto:${contact.email}`;
+    }
+  };
+
+  const social = "hl inline-flex items-center gap-1 text-ink";
 
   return (
-    <div ref={ref} className={className} data-shown={shown || undefined}>
-      {groups.map((group, g) => (
-        <section key={group.label} className={g > 0 ? "mt-8" : undefined}>
-          <h2 className="text-sm text-muted">{group.label}</h2>
-          <ul className="mt-3 space-y-2">
-            {group.entries.map((entry) => {
-              const span = spans[entry.slug];
-              const ongoing = !span?.to;
-              const current = ongoing && entry.kind === "work";
-              const from = span ? pct(monthIndex(span.from)) : 0;
-              const to = span ? pct(span.to ? monthIndex(span.to) + 1 : end) : 0;
-              return (
-                <li key={entry.slug} className={row}>
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <img
-                      src={`/logos/${entry.slug}.png`}
-                      alt=""
-                      width={20}
-                      height={20}
-                      className="size-5 shrink-0 rounded-[5px] border border-rule bg-white object-cover"
-                    />
-                    <Link
-                      to="/$slug"
-                      params={{ slug: entry.slug }}
-                      className="hl truncate text-base text-ink"
-                    >
-                      {entry.name}
-                    </Link>
-                  </span>
-                  <span className="relative h-5" aria-hidden>
-                    <span className="absolute inset-x-0 top-1/2 h-px bg-rule" />
-                    {span && (
-                      <span
-                        className={`bar absolute top-[7px] h-1.5 min-w-1.5 rounded-full ${
-                          current ? "bg-marker" : "bg-muted/45"
-                        }`}
-                        style={
-                          {
-                            left: `${from}%`,
-                            width: `${to - from}%`,
-                            "--d": `${0.12 * order++}s`,
-                          } as CSSProperties
-                        }
-                      />
-                    )}
-                  </span>
-                  <span className="text-right text-xs whitespace-nowrap text-muted tabular-nums sm:text-sm">
-                    {current ? (
-                      <span className="rounded-[3px] bg-marker px-1.5 py-0.5 text-xs font-medium text-[#191918]">
-                        {nowLabel}
-                      </span>
-                    ) : (
-                      entry.years.replace(/\s*–\s*/, "–")
-                    )}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-      <div className={`${row} mt-2`} aria-hidden>
-        <span />
-        <span className="relative h-4 text-xs text-muted tabular-nums">
-          {years.map((year) => (
-            <span
-              key={year}
-              className={`absolute top-0 ${year === firstYear ? "" : "-translate-x-1/2"} ${
-                (year - firstYear) % 2 ? "hidden sm:inline" : ""
-              }`}
-              style={{ left: `${pct(year * 12)}%` }}
-            >
-              {`’${String(year).slice(2)}`}
-            </span>
-          ))}
-        </span>
-        <span />
-      </div>
-    </div>
+    <p className={className} style={style}>
+      {t.findMe.on}{" "}
+      <a href={contact.x} target="_blank" rel="noreferrer" className={social}>
+        <BrandIcon name="x" className="size-3.5" /> X
+      </a>
+      ,{" "}
+      <a href={contact.github} target="_blank" rel="noreferrer" className={social}>
+        <BrandIcon name="github" className="size-3.5" /> GitHub
+      </a>
+      ,{" "}
+      <a href={contact.linkedin} target="_blank" rel="noreferrer" className={social}>
+        <BrandIcon name="linkedin" className="size-3.5" /> LinkedIn
+      </a>{" "}
+      {t.findMe.or}{" "}
+      <span className="relative inline-block">
+        <button type="button" onClick={copy} title={t.findMe.copy} className="hl text-ink">
+          {contact.email}
+        </button>
+        {copied && (
+          <span
+            role="status"
+            className="toast absolute -top-8 left-1/2 -translate-x-1/2 rounded-md bg-ink px-2 py-1 text-xs whitespace-nowrap text-paper"
+          >
+            {t.findMe.copied}
+          </span>
+        )}
+      </span>
+      .
+    </p>
   );
 }

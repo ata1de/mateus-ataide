@@ -2,11 +2,10 @@
 @source "../src";
 
 /*
- * Design system — v3, "highlighter".
+ * Design system — v4, "valley".
  *
- * One quiet page and one loud tool. Everything is neutral paper and ink; the
- * only colour is a fluorescent marker, which is also the cursor, the hover
- * state on links, the text selection and the mark a click leaves behind.
+ * Neutral paper and ink, a reading column, and one accent: the blue of the
+ * lake in the footer landscape. It marks what's current and what's selected.
  *
  * Theme is set by data-theme on <html> (written before paint by an inline
  * script in __root), falling back to the system preference.
@@ -20,9 +19,10 @@
   --color-ink-soft: var(--ink-soft);
   --color-muted: var(--muted);
   --color-rule: var(--rule);
-  --color-marker: var(--marker);
+  --color-accent: var(--accent);
 
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* A modular scale on a 1.25 ratio, anchored on 16px body. */
   --text-xs: 0.8125rem;
@@ -39,11 +39,7 @@
   --ink-soft: #3d3d3a;
   --muted: #8b8b86;
   --rule: #e2e2de;
-  /* Stabilo-ish yellow, laid down with multiply so the ink stays readable. */
-  --marker: #ffec3d;
-  --marker-blend: multiply;
-  --marker-alpha: 0.9;
-  --wash: rgb(255 236 61 / 0.9);
+  --accent: #4f65a8;
   color-scheme: light;
 }
 
@@ -53,11 +49,7 @@
   --ink-soft: #c4c4be;
   --muted: #7d7d78;
   --rule: #2b2b29;
-  /* Multiply vanishes on dark paper, so the marker glows instead. */
-  --marker: #ffe500;
-  --marker-blend: normal;
-  --marker-alpha: 0.42;
-  --wash: rgb(255 229 0 / 0.4);
+  --accent: #8da0dc;
   color-scheme: dark;
 }
 
@@ -84,12 +76,12 @@
   }
 
   ::selection {
-    background-color: color-mix(in srgb, var(--marker) 70%, transparent);
+    background-color: color-mix(in srgb, var(--accent) 22%, transparent);
     color: var(--ink);
   }
 
   [data-theme="dark"] ::selection {
-    background-color: color-mix(in srgb, var(--marker) 38%, transparent);
+    background-color: color-mix(in srgb, var(--accent) 35%, transparent);
   }
 
   :focus-visible {
@@ -99,52 +91,18 @@
   }
 }
 
-/*
- * Marker link: a highlighter stroke drawn left to right on hover and focus,
- * over the lower part of the line the way a chisel tip lands. It is a
- * background rather than a pseudo-element so it follows the text when a link
- * wraps onto several lines.
- */
-.hl,
-.mark-in {
-  background-image: linear-gradient(var(--wash), var(--wash));
-  background-repeat: no-repeat;
-  background-position: 0 92%;
-  background-size: 0% 58%;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  padding: 0 0.12em;
-  margin: 0 -0.12em;
-  border-radius: 0.12em 0.3em 0.18em 0.35em;
-}
-
+/* Links in running text: a hairline underline that darkens on hover. */
 .hl {
   text-decoration: underline;
   text-decoration-color: var(--rule);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
-  transition:
-    background-size 0.32s cubic-bezier(0.3, 0.7, 0.2, 1),
-    text-decoration-color 0.2s ease;
+  transition: text-decoration-color 0.2s ease;
 }
 
 .hl:hover,
 .hl:focus-visible {
-  background-size: 100% 58%;
-  text-decoration-color: transparent;
-}
-
-/* The headline's marked phrase is stroked once, on load. */
-.mark-in {
-  padding: 0 0.06em;
-  margin: 0 -0.06em;
-  animation: mark-in 0.7s cubic-bezier(0.5, 0.1, 0.2, 1) 0.45s forwards;
-}
-
-@keyframes mark-in {
-  to {
-    background-size: 100% 58%;
-  }
+  text-decoration-color: currentColor;
 }
 
 @keyframes rise {
@@ -162,7 +120,7 @@
   animation: rise 0.5s ease-out both;
 }
 
-/* Timeline bars draw themselves left to right, like a marker stroke, once the
+/* Timeline bars draw themselves left to right once the
    timeline scrolls into view. `--d` staggers them row by row. */
 .bar {
   transform: scaleX(0);
@@ -179,70 +137,270 @@
   }
 }
 
-/* The custom marker cursor replaces the system one on fine pointers only. */
-@media (pointer: fine) {
-  html.has-marker,
-  html.has-marker * {
-    cursor: none !important;
+/* Sections settle in out of a soft blur, staggered with animation-delay. */
+@keyframes blur-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(6px);
   }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
 
-  html.has-marker .marker-tip {
-    display: block;
+/* Fills backwards only: once settled it leaves no filter or transform behind,
+   so it doesn't trap a hovered link under the peek veil. */
+.blur-in {
+  animation: blur-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+/* The footer caption, written into the beach. */
+.sand-writing {
+  color: #6b4b30;
+  transform: rotate(-1.5deg);
+  text-shadow: 0 1px 0 rgb(255 246 228 / 0.55);
+}
+
+[data-theme="dark"] .sand-writing {
+  color: #ecd9b8;
+  text-shadow: 0 1px 2px rgb(10 12 30 / 0.6);
+}
+
+/* On phones the crowd fills the beach, so the caption floats on the lake. */
+@media (max-width: 639px) {
+  .sand-writing {
+    left: 4%;
+    right: auto;
+    bottom: 5%;
+    font-size: 0.75rem;
+    color: #fff;
+    transform: none;
+    text-shadow: 0 1px 2px rgb(30 40 80 / 0.55);
   }
 }
 
 /*
- * The chisel tip. The wrapper sits exactly on the pointer; the span is the
- * felt nib, anchored at its lower-left corner and leaning to the right.
+ * Peek (components/EntryLink): hovering a company blurs the page behind a
+ * veil and floats a picture of it by the pointer. The link itself is raised
+ * above the veil, so it stays sharp.
  */
-.marker-tip {
+.peek-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
   opacity: 0;
-  transition: opacity 0.15s ease;
-  will-change: transform;
+  background: color-mix(in srgb, var(--paper) 35%, transparent);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  transition: opacity 0.25s ease;
 }
 
-.marker-tip[data-visible] {
+.peek-veil[data-open] {
   opacity: 1;
 }
 
-.marker-tip span {
-  position: absolute;
-  left: -2px;
-  bottom: 0;
-  width: 10px;
-  height: 22px;
-  background: var(--marker);
-  border: 1.5px solid var(--ink);
-  border-radius: 1px 1px 2px 2px;
-  transform-origin: 2px 100%;
-  transform: rotate(28deg);
+.peek-card {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
+  padding: 6px 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 12px 32px -8px rgb(20 24 50 / 0.28);
+  opacity: 0;
+  scale: 0.9;
+  transform-origin: 0% 100%;
   transition:
-    transform 0.18s cubic-bezier(0.3, 0.7, 0.2, 1),
-    width 0.18s ease;
-  /* The cap end, a shade darker, so it reads as a pen and not a block. */
-  box-shadow: inset 0 7px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+    opacity 0.2s ease,
+    scale 0.28s cubic-bezier(0.3, 1.4, 0.5, 1);
+  will-change: transform;
 }
 
-.marker-tip[data-over] span {
-  width: 14px;
-  transform: rotate(40deg);
+.peek-card[data-open] {
+  opacity: 1;
+  scale: 1;
 }
 
-.marker-tip[data-pressed] span {
-  transform: rotate(28deg) translateY(2px) scaleY(0.92);
+.peek-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9px;
 }
 
-.marker-tip[data-over][data-pressed] span {
-  transform: rotate(40deg) translateY(2px) scaleY(0.92);
+/* A small toast for "copied". */
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  15%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.toast {
+  animation: toast 1.6s ease both;
+}
+
+/*
+ * Long-form text for transcribed posts. Same paper and ink as the rest of
+ * the site; code sits on a faint tray.
+ */
+.prose {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--ink-soft);
+}
+
+.prose > * + * {
+  margin-top: 1.15em;
+}
+
+.prose h2 {
+  margin-top: 2.4em;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.prose h3 {
+  margin-top: 1.6em;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.prose h2 + h3 {
+  margin-top: 0.3em;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.prose .lead {
+  color: var(--muted);
+}
+
+.prose strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.prose a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 0.22em;
+}
+
+.prose a:hover {
+  text-decoration-color: currentColor;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.25em;
+}
+
+.prose ul {
+  list-style: disc;
+}
+
+.prose ol {
+  list-style: decimal;
+}
+
+.prose li + li,
+.prose li > ul {
+  margin-top: 0.4em;
+}
+
+.prose li::marker {
+  color: var(--muted);
+}
+
+.prose blockquote {
+  border-left: 3px solid var(--accent);
+  padding: 0.1em 0 0.1em 1em;
+  color: var(--ink);
+}
+
+.prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
+}
+
+.prose pre {
+  overflow-x: auto;
+  padding: 1em 1.15em;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 3%, var(--paper));
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  color: var(--ink);
+  tab-size: 2;
+}
+
+.prose figure {
+  margin-top: 1.8em;
+  margin-bottom: 1.8em;
+}
+
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: 10px;
+}
+
+/*
+ * Footer landscape (components/Mountains), painted on a canvas. Until the
+ * canvas paints, a gradient in the same colours holds its place. The sky
+ * dissolves into the page instead of starting at a hard edge.
+ */
+.scene {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(#9ab8e6 0%, #e2e8ef 58%, #a7c0e8 60%, #86a7dc 84%, #dfc0a3 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 min(80px, 26%));
+  mask-image: linear-gradient(to bottom, transparent, #000 min(80px, 26%));
+}
+
+[data-theme="dark"] .scene {
+  background: linear-gradient(#343a6d 0%, #b98399 58%, #3a4277 60%, #1f2650 84%, #43394f 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mark-in {
-    animation: none;
-    background-size: 100% 58%;
+  .peek-card,
+  .peek-veil {
+    transition: none;
   }
 
-  .rise {
+  .rise,
+  .blur-in,
+  .toast {
     animation: none;
   }
 

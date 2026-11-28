@@ -45,15 +45,24 @@ function EntryPage() {
 
   return (
     <Page tight>
-      <Link to="/" className="text-sm text-muted transition-colors hover:text-ink">
-        ← {t.back}
+      <Link to="/work" className="text-sm text-muted transition-colors hover:text-ink">
+        ← {t.backWork}
       </Link>
 
       {/* Keyed so a language switch or a "next" hop re-runs the entrance. */}
-      <article key={`${slug}-${t.back}`} className="rise mt-8">
-        <h1 className="text-[2.5rem] leading-[1.05] font-medium tracking-[-0.035em] text-ink">
-          {entry.name}
-        </h1>
+      <article key={`${slug}-${t.back}`} className="blur-in mt-8">
+        <div className="flex items-center gap-4">
+          <img
+            src={`/logos/${entry.slug}.png`}
+            alt=""
+            width={48}
+            height={48}
+            className="size-12 shrink-0 rounded-[12px] border border-rule bg-white object-cover"
+          />
+          <h1 className="text-[2.25rem] leading-[1.05] font-medium tracking-[-0.035em] text-ink">
+            {entry.name}
+          </h1>
+        </div>
         <p className="mt-3 max-w-[52ch] text-base text-muted">
           {entry.blurb} <span className="tabular-nums whitespace-nowrap">{entry.years}</span>
         </p>
@@ -133,7 +142,7 @@ function EntryPage() {
                   <li key={bullet} className="relative pl-5 text-base leading-[1.65] text-ink-soft">
                     <span
                       aria-hidden
-                      className="absolute top-[0.62em] left-0 h-[7px] w-[10px] -skew-x-12 rounded-[1px] bg-marker dark:opacity-70"
+                      className="absolute top-[0.62em] left-0 h-[7px] w-[10px] -skew-x-12 rounded-[1px] bg-accent"
                     />
                     {bullet}
                   </li>
