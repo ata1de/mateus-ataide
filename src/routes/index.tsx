@@ -12,17 +12,12 @@ import { useCopy } from "@/lib/prefs";
 
 const SITE_URL = "https://mateusataide.com/";
 
-const DESCRIPTION =
-  "Software engineer at Stone, from Recife, Brazil. Payments, distributed systems and the odd painted mountain.";
-
 export const Route = createFileRoute("/")({
   component: Home,
   head: () => ({
     meta: [
       { title: "Mateus Ataide — Software Engineer" },
-      { name: "description", content: DESCRIPTION },
       { property: "og:title", content: "Mateus Ataide — Software Engineer" },
-      { property: "og:description", content: DESCRIPTION },
       { property: "og:url", content: SITE_URL },
     ],
     links: [{ rel: "canonical", href: SITE_URL }],

@@ -16,15 +16,12 @@ import appCss from "../styles.css?url";
 const SITE_URL = "https://mateusataide.com/";
 const TITLE = "Mateus Ataide — Software Engineer";
 /*
- * Link previews use the square portrait, so chat apps (WhatsApp, iMessage,
- * Slack) show a compact card with the photo beside the title instead of a
- * wide banner.
+ * Link previews use a small square portrait, so chat apps (WhatsApp,
+ * iMessage, Slack) show a compact card with the photo beside the title
+ * instead of a wide banner. Versioned so apps that cached an older preview
+ * fetch it again. No description: the preview is just the name and role.
  */
-const IMAGE = `${SITE_URL}avatar.jpg`;
-
-const DESCRIPTION =
-  "Software engineer at Stone, from Recife, Brazil. Payments, distributed systems and the odd painted mountain.";
-
+const IMAGE = `${SITE_URL}og.jpg?v=3`;
 function NotFoundComponent() {
   const t = useCopy();
   return (
@@ -73,24 +70,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Mateus Ataide" },
-      { name: "description", content: DESCRIPTION },
       { name: "author", content: "Mateus Ataide" },
       { name: "theme-color", content: "#f6f6f4", media: "(prefers-color-scheme: light)" },
       { name: "theme-color", content: "#171716", media: "(prefers-color-scheme: dark)" },
       { property: "og:site_name", content: "Mateus Ataide" },
       { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
       { property: "og:url", content: SITE_URL },
       { property: "og:image", content: IMAGE },
-      { property: "og:image:width", content: "512" },
-      { property: "og:image:height", content: "512" },
+      { property: "og:image:secure_url", content: IMAGE },
+      { property: "og:image:type", content: "image/jpeg" },
+      { property: "og:image:width", content: "400" },
+      { property: "og:image:height", content: "400" },
       { property: "og:image:alt", content: "Mateus Ataide" },
       { property: "og:locale", content: "en_US" },
       { property: "og:locale:alternate", content: "pt_BR" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: TITLE },
-      { name: "twitter:description", content: DESCRIPTION },
       { name: "twitter:image", content: IMAGE },
     ],
     links: [

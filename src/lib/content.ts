@@ -111,7 +111,7 @@ export const copy: Record<Lang, Copy> = {
     role: "Software Engineer",
     intro: [
       [
-        "Every day I try to become a better version of myself, more ambitious and more humble, and to surround myself with good people who are better than me. The world is too big and life is too short to dream small, so I try to get the most out of every skill I have and everything I can learn.",
+        "Every day I try to become a better version of myself, more ambitious and more humble, surrounded by good people who are better than me. The world is too big and life is too short to dream small, so I try to get the most out of every skill I have and everything I can learn.",
       ],
       [
         "Today I'm a software engineer at ",
@@ -354,7 +354,7 @@ export const copy: Record<Lang, Copy> = {
     role: "Engenheiro de Software",
     intro: [
       [
-        "Todo dia busco ser uma versão melhor de mim, mais ambiciosa e mais humilde, e estar rodeado de pessoas boas e melhores do que eu. O mundo é grande demais e a vida é curta demais para sonhar pequeno, então tento extrair o máximo das minhas habilidades e de tudo o que consigo aprender.",
+        "Todo dia busco ser uma versão melhor de mim, mais ambiciosa e mais humilde, e estar rodeado de pessoas boas e melhores do que eu. O mundo é grande demais e a vida tão curta para sonhar pequeno, então tento extrair o máximo das minhas habilidades e de tudo o que consigo aprender.",
       ],
       [
         "Hoje sou engenheiro de software na ",
