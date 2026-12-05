@@ -16,12 +16,12 @@ import appCss from "../styles.css?url";
 const SITE_URL = "https://mateusataide.com/";
 const TITLE = "Mateus Ataide — Software Engineer";
 /*
- * Link previews use a small square portrait, so chat apps (WhatsApp,
- * iMessage, Slack) show a compact card with the photo beside the title
- * instead of a wide banner. Versioned so apps that cached an older preview
+ * Link previews use a small square portrait.
+ * It is kept under 300px on purpose: WhatsApp shows anything wider as a
+ * big banner, and smaller ones as a thumbnail beside the title. Versioned so apps that cached an older preview
  * fetch it again. No description: the preview is just the name and role.
  */
-const IMAGE = `${SITE_URL}og.jpg?v=3`;
+const IMAGE = `${SITE_URL}og.jpg?v=5`;
 function NotFoundComponent() {
   const t = useCopy();
   return (
@@ -80,8 +80,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:image", content: IMAGE },
       { property: "og:image:secure_url", content: IMAGE },
       { property: "og:image:type", content: "image/jpeg" },
-      { property: "og:image:width", content: "400" },
-      { property: "og:image:height", content: "400" },
+      { property: "og:image:width", content: "256" },
+      { property: "og:image:height", content: "256" },
       { property: "og:image:alt", content: "Mateus Ataide" },
       { property: "og:locale", content: "en_US" },
       { property: "og:locale:alternate", content: "pt_BR" },
