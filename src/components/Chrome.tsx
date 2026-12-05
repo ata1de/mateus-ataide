@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import { MousePointerClick } from "lucide-react";
+import { useState } from "react";
 
 import { Mountains } from "@/components/Mountains";
 import { type Lang } from "@/lib/content";
@@ -105,14 +107,27 @@ export function BrandIcon({
 }
 
 const SCENE_HEIGHT =
-  "h-[140px] w-full sm:h-[clamp(150px,min(22vw,26vh),320px)] [@media(min-height:700px)]:sm:h-[clamp(150px,min(22vw,34vh),440px)]";
+  "h-[140px] w-full sm:h-[clamp(120px,min(22vw,21vh),320px)] [@media(min-height:700px)]:sm:h-[clamp(150px,min(22vw,30vh),440px)] [@media(min-height:880px)]:sm:h-[clamp(150px,min(22vw,34vh),440px)]";
 
-/** The landscape, captioned with where the painting's view was taken. */
+/**
+ * The landscape, captioned with where the painting's view was taken, and a
+ * "click here" pinned on the main mountain until the visitor's first click.
+ */
 function Footer() {
+  const t = useCopy();
+  const [hint, setHint] = useState(true);
+
   return (
     <footer className="relative mt-2 text-sm">
-      <Mountains className={SCENE_HEIGHT} />
-      <p className="sand-writing absolute right-[4%] bottom-[6%] font-medium">
+      <Mountains className={SCENE_HEIGHT} onPlay={() => setHint(false)}>
+        {/* Clicks fall through it to the mountain, so clicking "here" adds a climber. */}
+        <p className="play-hint" data-show={hint || undefined} aria-hidden>
+          <MousePointerClick className="size-3.5" strokeWidth={2} />
+          <span className="pointer-fine">{t.play.click}</span>
+          <span className="pointer-coarse">{t.play.tap}</span>
+        </p>
+      </Mountains>
+      <p className="sand-writing pointer-events-none absolute right-4 bottom-3 font-medium sm:right-6 sm:bottom-4">
         Chile — Laguna del Inca
       </p>
     </footer>

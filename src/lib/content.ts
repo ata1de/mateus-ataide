@@ -91,6 +91,13 @@ type Copy = {
   /** Back link on an entry page. */
   backWork: string;
   backWriting: string;
+  /** The hint on the footer painting that it can be clicked. */
+  play: { click: string; tap: string };
+  /** Caption on the Kamakura peek. */
+  /** The margin note beside the bio, on wide screens. */
+  dream: { note: string; place: string };
+  /** Beside the role, with a map on hover. */
+  home: { label: string; caption: string };
   visit: string;
   figures: string;
   news: string;
@@ -104,7 +111,10 @@ export const copy: Record<Lang, Copy> = {
     role: "Software Engineer",
     intro: [
       [
-        "Software engineer at ",
+        "Every day I try to become a better version of myself, more ambitious and more humble, and to surround myself with good people who are better than me. The world is too big and life is too short to dream small, so I try to get the most out of every skill I have and everything I can learn.",
+      ],
+      [
+        "Today I'm a software engineer at ",
         { slug: "stone" },
         ", where I built the queue that ingests telemetry from ",
         { b: "5M card machines" },
@@ -113,13 +123,15 @@ export const copy: Record<Lang, Copy> = {
         ".",
       ],
       [
-        "Before that, I led the fintech squad at ",
+        "Before that, I helped take a product from ",
+        { b: "0 → 1" },
+        " at ",
         { slug: "amigo-tech" },
-        ", on a platform processing ",
+        " and led its fintech squad, processing ",
         { b: "R$60M+ a month" },
-        ", and at ",
+        ". At ",
         { slug: "robbin" },
-        " helped cut payment reprocessing from an hour to ",
+        ", I helped cut payment reprocessing from an hour to ",
         { b: "under 2 minutes" },
         ". I study computer technology at ",
         { slug: "ufpe" },
@@ -158,6 +170,12 @@ export const copy: Record<Lang, Copy> = {
     next: "Next",
     backWork: "Work",
     backWriting: "Articles",
+    play: { click: "click here", tap: "tap here" },
+    dream: {
+      note: "my next dream trip",
+      place: "Kamakura, Japan",
+    },
+    home: { label: "PE, Brazil", caption: "Recife, Pernambuco" },
     visit: "Visit",
     figures: "In numbers",
     news: "In the news",
@@ -284,7 +302,7 @@ export const copy: Record<Lang, Copy> = {
           },
         ],
         story: [
-          "Amigo Pay is the payments side of Amigo's clinic software. I joined as an engineer and ended up leading its fintech squad.",
+          "Amigo Pay is the payments side of Amigo's clinic software. I joined as an engineer, helped take the product from 0 → 1 and ended up leading its fintech squad.",
         ],
         roles: [
           {
@@ -301,6 +319,7 @@ export const copy: Record<Lang, Copy> = {
             title: "Software Engineer",
             period: "Sep 2024 – May 2026",
             bullets: [
+              "Helped take the product from 0 → 1.",
               "Evolved Amigo Pay in NestJS and Go, on a platform with 100M+ in TPV.",
               "Took an accounts-receivable query from 13s to 150ms (~85x) in PostgreSQL.",
               "Built the OTP API that guards R$35M+ a month in payment operations.",
@@ -335,7 +354,10 @@ export const copy: Record<Lang, Copy> = {
     role: "Engenheiro de Software",
     intro: [
       [
-        "Engenheiro de software na ",
+        "Todo dia busco ser uma versão melhor de mim, mais ambiciosa e mais humilde, e estar rodeado de pessoas boas e melhores do que eu. O mundo é grande demais e a vida é curta demais para sonhar pequeno, então tento extrair o máximo das minhas habilidades e de tudo o que consigo aprender.",
+      ],
+      [
+        "Hoje sou engenheiro de software na ",
         { slug: "stone" },
         ", onde construí a fila que ingere a telemetria de ",
         { b: "5M de maquininhas" },
@@ -344,20 +366,22 @@ export const copy: Record<Lang, Copy> = {
         ".",
       ],
       [
-        "Antes, liderei o squad de fintech da ",
+        "Antes, participei de um produto do ",
+        { b: "0 → 1" },
+        " na ",
         { slug: "amigo-tech" },
-        ", numa plataforma que processa ",
+        " e liderei a squad de fintech, processando ",
         { b: "R$60M+ por mês" },
-        ", e na ",
+        ". Na ",
         { slug: "robbin" },
-        " ajudei a levar o reprocessamento de pagamentos de uma hora para ",
+        ", ajudei a levar o reprocessamento de pagamentos de uma hora para ",
         { b: "menos de 2 minutos" },
         ". Estudo tecnologia da computação na ",
         { slug: "ufpe" },
         ".",
       ],
     ],
-    findMe: { on: "Me encontre no", or: "ou", copied: "Copiado", copy: "Copiar email" },
+    findMe: { on: "Estou no", or: "ou", copied: "Copiado", copy: "Copiar email" },
     onSite: {
       title: "Neste site",
       items: [
@@ -389,6 +413,12 @@ export const copy: Record<Lang, Copy> = {
     next: "Próximo",
     backWork: "Trabalho",
     backWriting: "Artigos",
+    play: { click: "clique aqui", tap: "toque aqui" },
+    dream: {
+      note: "próxima viagem dos sonhos",
+      place: "Kamakura, Japão",
+    },
+    home: { label: "PE, Brasil", caption: "Recife, Pernambuco" },
     visit: "Visitar",
     figures: "Em números",
     news: "Na mídia",
@@ -515,7 +545,7 @@ export const copy: Record<Lang, Copy> = {
           },
         ],
         story: [
-          "O Amigo Pay é o lado de pagamentos do software de clínicas da Amigo. Entrei como engenheiro e acabei liderando a squad de fintech.",
+          "O Amigo Pay é o lado de pagamentos do software de clínicas da Amigo. Entrei como engenheiro, participei do produto do 0 → 1 e acabei liderando a squad de fintech.",
         ],
         roles: [
           {
@@ -532,6 +562,7 @@ export const copy: Record<Lang, Copy> = {
             title: "Engenheiro de Software",
             period: "set 2024 – mai 2026",
             bullets: [
+              "Participei da construção do produto do 0 → 1.",
               "Evoluí o Amigo Pay em NestJS e Go, numa plataforma com 100M+ de TPV.",
               "Levei uma consulta de contas a receber de 13s para 150ms (~85x) no PostgreSQL.",
               "Construí a API de OTP que protege R$35M+ por mês em operações de pagamento.",

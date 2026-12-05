@@ -1,4 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+import { plink } from "@/lib/plink";
 
 /*
  * The footer's landscape, painted after a pointillist view of a lake in the
@@ -10,7 +12,10 @@ import { useEffect, useRef } from "react";
  * theme into offscreen canvases; each frame then composites them with what
  * moves: drifting clouds, a rippling reflection, glints, birds, a fish that
  * jumps now and then, people idling on the shore and a dog. Moving the
- * pointer over the lake, or clicking it, leaves ripples.
+ * pointer over the lake leaves ripples.
+ *
+ * Clicking adds life, with a soft "poinc": someone taking photos on land, a
+ * fish that keeps jumping in the lake, a climber on a mountain.
  *
  * Everything random is seeded and keyed to scene coordinates, so the
  * painting is the same on every visit and every resize. Under
@@ -564,6 +569,19 @@ function makeCloud(c: Cloud, pal: Palette, s: number) {
   return { el, pad };
 }
 
+/** The same person after dark: everything they wear sinks toward the night. */
+function dress(p: Person, pal: Palette): Person {
+  const { night } = pal;
+  if (!night) return p;
+  return {
+    ...p,
+    coat: mix(p.coat, night, 0.6),
+    pants: mix(p.pants, night, 0.6),
+    head: mix(p.head, night, 0.55),
+    hat: p.hat && mix(p.hat, night, 0.55),
+  };
+}
+
 type Layers = {
   v: View;
   pal: Palette;
@@ -831,15 +849,7 @@ function paint(cw: number, ch: number, pal: Palette): Layers {
   }
 
   const clouds = CLOUDS.map((c) => makeCloud(c, pal, s));
-  const people = pal.night
-    ? PEOPLE.map((p) => ({
-        ...p,
-        coat: mix(p.coat, pal.night!, 0.6),
-        pants: mix(p.pants, pal.night!, 0.6),
-        head: mix(p.head, pal.night!, 0.55),
-        hat: p.hat && mix(p.hat, pal.night!, 0.55),
-      }))
-    : PEOPLE;
+  const people = PEOPLE.map((p) => dress(p, pal));
 
   return { v, pal, sky, land, reflection, lake, fore, clouds, people };
 }
@@ -847,6 +857,246 @@ function paint(cw: number, ch: number, pal: Palette): Layers {
 /* ---------- moving parts ---------- */
 
 type Ripple = { x: number; y: number; born: number };
+
+/* ---------- what visitors add by clicking ---------- */
+
+type Visitor = Person & { born: number };
+
+type Fish = {
+  x: number;
+  y: number;
+  born: number;
+  /** Seconds between jumps. */
+  period: number;
+  tint: string;
+  /** Last jump that already left its ripple. */
+  landed: number;
+};
+
+type Climber = {
+  /** Where the climb starts, and where the flag goes. */
+  from: Pt;
+  to: Pt;
+  k: number;
+  coat: string;
+  helmet: string;
+  born: number;
+};
+
+type Life = { ripples: Ripple[]; visitors: Visitor[]; fish: Fish[]; climbers: Climber[] };
+
+/** Per kind. Past this the oldest one leaves, so endless clicking stays cheap. */
+const MAX_LIFE = 40;
+const JUMP = 0.9;
+const CLIMB_SPEED = 9;
+const STRIDE = 0.5;
+
+const COATS = ["#e0533d", "#e8963a", "#f0c64a", "#3f9c8f", "#4a7fd0", "#c95f93", "#f2efe8"];
+const FISH_TINTS = ["#7d8fb5", "#e58a5b", "#d9b24f", "#6fa7a0", "#c9788f"];
+const any = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
+
+/** Front to back, so a click lands on the mountain that is actually showing there. */
+const PEAKS = [
+  { pts: LEFT_FRONT, k: 1 },
+  { pts: RIGHT_FRONT, k: 1 },
+  { pts: LEFT_BACK, k: 0.85 },
+  { pts: RIGHT_BACK, k: 0.85 },
+  { pts: RANGE, k: 0.75 },
+];
+
+function ridgeY(pts: Pt[], x: number) {
+  const first = pts[0].x;
+  const last = pts[pts.length - 1].x;
+  if (x <= first || x >= last) return WATER;
+  const at = ((x - first) / (last - first)) * (pts.length - 1);
+  const i = Math.floor(at);
+  return pts[i].y + (pts[i + 1].y - pts[i].y) * (at - i);
+}
+
+function onSpit(x: number, y: number) {
+  let inside = false;
+  for (let i = 0, j = SPIT.length - 1; i < SPIT.length; j = i++) {
+    const a = SPIT[i];
+    const b = SPIT[j];
+    if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+type Ground = { kind: "land"; near: boolean } | { kind: "lake" } | { kind: "peak"; index: number };
+
+/** What is painted at a point. Null is sky. */
+function groundAt(x: number, y: number): Ground | null {
+  if (y >= shoreY(x)) return { kind: "land", near: true };
+  if (onSpit(x, y)) return { kind: "land", near: false };
+  if (y >= WATER) return { kind: "lake" };
+  const index = PEAKS.findIndex((peak) => y >= ridgeY(peak.pts, x));
+  return index < 0 ? null : { kind: "peak", index };
+}
+
+/**
+ * The highest point of this mountain within reach that isn't hidden behind a
+ * nearer one. `ceiling` keeps the summit below the part that fades out.
+ */
+function summit(index: number, x: number, y: number, ceiling: number): Pt {
+  const { pts } = PEAKS[index];
+  let best = { x, y: Math.max(ridgeY(pts, x), ceiling) };
+  for (let dx = -90; dx <= 90; dx += 6) {
+    const top = Math.max(ridgeY(pts, x + dx), ceiling);
+    const hidden = PEAKS.slice(0, index).some((peak) => ridgeY(peak.pts, x + dx) <= top);
+    if (!hidden && top < best.y - 2) best = { x: x + dx, y: top };
+  }
+  return best.y < y ? best : { x, y };
+}
+
+/** Grows from nothing past full size and settles: the "poinc", drawn. */
+function pop(age: number) {
+  const k = clamp01(age / 0.45);
+  const back = k - 1;
+  return Math.max(0.01, 1 + 2.9 * back ** 3 + 1.9 * back ** 2);
+}
+
+function drawFish(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rot: number,
+  dir: number,
+  size: number,
+  color: string,
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir * size, size);
+  ctx.rotate(rot);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 3.6, 1.4, 0, 0, TAU);
+  ctx.moveTo(-3, 0);
+  ctx.lineTo(-5.6, -1.6);
+  ctx.lineTo(-5.6, 1.6);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Jumps back and forth over the spot that was clicked, for as long as it lives. */
+function drawResident(
+  ctx: CanvasRenderingContext2D,
+  f: Fish,
+  t: number,
+  pal: Palette,
+  ripples: Ripple[],
+) {
+  const age = t - f.born;
+  const jump = Math.floor(age / f.period);
+  const u = age - jump * f.period;
+  const dir = jump % 2 ? -1 : 1;
+  if (u < JUMP) {
+    const k = u / JUMP;
+    const x = f.x + dir * (k - 0.5) * 28;
+    const y = f.y - Math.sin(k * Math.PI) * 24;
+    const color = pal.night ? mix(f.tint, pal.night, 0.25) : f.tint;
+    drawFish(ctx, x, y, (k - 0.5) * 2.2, dir, 1.7, color);
+  } else if (f.landed < jump) {
+    f.landed = jump;
+    ripples.push({ x: f.x + dir * 14, y: f.y, born: t });
+  }
+}
+
+function drawClimber(ctx: CanvasRenderingContext2D, c: Climber, t: number, pal: Palette) {
+  const age = t - c.born;
+  const dx = c.to.x - c.from.x;
+  const dy = c.to.y - c.from.y;
+  const distance = Math.hypot(dx, dy);
+  // Climbs in pulls: a reach, then a rest.
+  const strides = age / STRIDE;
+  const eased = Math.floor(strides) + clamp01((strides % 1) * 1.7);
+  const done = distance < 1 ? 1 : clamp01((eased * STRIDE * CLIMB_SPEED) / distance);
+  const top = done >= 1;
+  const x = c.from.x + dx * done;
+  const y = c.from.y + dy * done;
+  const shade = (color: string, by = 0.4) => (pal.night ? mix(color, pal.night, by) : color);
+  const reach = top ? 0 : Math.sin(strides * Math.PI);
+
+  ctx.lineCap = "round";
+  // The rope back to where they set off.
+  ctx.strokeStyle = shade("#fbf3df", 0.35);
+  ctx.lineWidth = 0.8;
+  ctx.globalAlpha = 0.75;
+  ctx.beginPath();
+  ctx.moveTo(c.from.x, c.from.y);
+  ctx.quadraticCurveTo((c.from.x + x) / 2 + 3, (c.from.y + y) / 2 + 3, x, y - 8 * c.k);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(c.k * pop(age), c.k * pop(age));
+
+  if (top) {
+    const wave = Math.sin(t * 5 + c.born) * 1.2;
+    ctx.strokeStyle = shade("#5b4636");
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(8, 0);
+    ctx.lineTo(8, -22);
+    ctx.stroke();
+    ctx.fillStyle = shade("#e0533d", 0.15);
+    ctx.beginPath();
+    ctx.moveTo(8, -22);
+    ctx.quadraticCurveTo(12, -22 + wave, 17, -19);
+    ctx.quadraticCurveTo(12, -17 + wave, 8, -15);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = shade("#2b3150");
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-1.6, -8);
+  ctx.lineTo(-3, -2 - Math.max(0, reach) * 3);
+  ctx.moveTo(1.6, -8);
+  ctx.lineTo(3, -2 - Math.max(0, -reach) * 3);
+  ctx.stroke();
+
+  ctx.strokeStyle = shade(c.coat);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-3.2, -15);
+  ctx.lineTo(-5.4, top ? -22 + Math.sin(t * 7) * 1.4 : -18 - reach * 3.5);
+  ctx.moveTo(3.2, -15);
+  ctx.lineTo(5.4, top ? -10 : -18 + reach * 3.5);
+  ctx.stroke();
+  if (!top) {
+    // Ice axe in the right hand.
+    const hand = -18 + reach * 3.5;
+    ctx.strokeStyle = shade("#dfe5ee", 0.25);
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(5.4, hand + 2);
+    ctx.lineTo(6.4, hand - 4);
+    ctx.moveTo(4.2, hand - 3.6);
+    ctx.lineTo(8.4, hand - 4.2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = shade(c.coat);
+  ctx.beginPath();
+  ctx.roundRect(-3.8, -17, 7.6, 10, 2.5);
+  ctx.fill();
+  ctx.fillStyle = shade("#3f4a3a");
+  ctx.beginPath();
+  ctx.roundRect(-2.7, -16, 5.4, 7, 1.6);
+  ctx.fill();
+  ctx.fillStyle = shade("#e8c3a0");
+  ctx.beginPath();
+  ctx.arc(0, -19.6, 2.5, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = shade(c.helmet, 0.25);
+  ctx.beginPath();
+  ctx.arc(0, -20, 3, Math.PI, 0);
+  ctx.fill();
+  ctx.restore();
+}
 
 function drawPerson(ctx: CanvasRenderingContext2D, p: Person, t: number, pal: Palette) {
   const bob = Math.sin(t * 1.4 + p.phase) * 0.35;
@@ -971,7 +1221,8 @@ function drawDog(ctx: CanvasRenderingContext2D, t: number, pal: Palette) {
   ctx.restore();
 }
 
-function frame(ctx: CanvasRenderingContext2D, L: Layers, t: number, ripples: Ripple[]) {
+function frame(ctx: CanvasRenderingContext2D, L: Layers, t: number, life: Life) {
+  const { ripples } = life;
   const { v, pal } = L;
   const { s, ox, oy, cw, ch } = v;
   const waterPx = oy + WATER * s;
@@ -1018,6 +1269,9 @@ function frame(ctx: CanvasRenderingContext2D, L: Layers, t: number, ripples: Rip
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(L.land, 0, 0);
+  ctx.setTransform(s, 0, 0, s, ox, oy);
+  for (const climber of life.climbers) drawClimber(ctx, climber, t, pal);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
 
   // The reflection, shifted row by row so it wavers like water.
   const band = Math.max(2, Math.round(s * 2.4));
@@ -1059,17 +1313,7 @@ function frame(ctx: CanvasRenderingContext2D, L: Layers, t: number, ripples: Rip
       const k = u / 0.9;
       const x = fx + k * 26;
       const y = fy - Math.sin(k * Math.PI) * 16;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate((k - 0.5) * 2.2);
-      ctx.fillStyle = pal.dusk ? "#b8b4d8" : "#7d8fb5";
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 3.6, 1.4, 0, 0, TAU);
-      ctx.moveTo(-3, 0);
-      ctx.lineTo(-5.6, -1.6);
-      ctx.lineTo(-5.6, 1.6);
-      ctx.fill();
-      ctx.restore();
+      drawFish(ctx, x, y, (k - 0.5) * 2.2, 1, 1, pal.dusk ? "#b8b4d8" : "#7d8fb5");
     }
   }
   if (u >= 0.9 && u < 0.9 + 1 / 30) {
@@ -1079,6 +1323,8 @@ function frame(ctx: CanvasRenderingContext2D, L: Layers, t: number, ripples: Rip
       ripples.push({ x: fx, y: fy, born: t });
     }
   }
+
+  for (const fish of life.fish) drawResident(ctx, fish, t, pal, ripples);
 
   // Ripples, from the fish or the pointer.
   ctx.strokeStyle = pal.glint;
@@ -1107,7 +1353,15 @@ function frame(ctx: CanvasRenderingContext2D, L: Layers, t: number, ripples: Rip
 
   ctx.setTransform(s, 0, 0, s, ox, oy);
   let dogDrawn = false;
-  for (const p of L.people) {
+  const newcomers = life.visitors.map((p) => {
+    const worn = dress(p, pal);
+    return { ...worn, k: worn.k * pop(t - p.born) };
+  });
+  // Far to near, so people overlap the way they would on the beach.
+  const everyone = newcomers.length
+    ? [...L.people, ...newcomers].sort((a, b) => a.y - b.y)
+    : L.people;
+  for (const p of everyone) {
     if (!dogDrawn && p.y > shoreY(1175) + 24) {
       drawDog(ctx, t, pal);
       dogDrawn = true;
@@ -1118,7 +1372,23 @@ function frame(ctx: CanvasRenderingContext2D, L: Layers, t: number, ripples: Rip
   if (!dogDrawn) drawDog(ctx, t, pal);
 }
 
-export function Mountains({ className = "" }: { className?: string }) {
+/** A spot on the snowed range in the middle, where `children` is pinned. */
+const PINNED: Pt = { x: 905, y: 170 };
+
+export function Mountains({
+  className = "",
+  onPlay,
+  children,
+}: {
+  className?: string;
+  /** Called the first time a click adds something to the painting. */
+  onPlay?: () => void;
+  /** Shown over the main mountain, wherever the framing puts it. */
+  children?: ReactNode;
+}) {
+  const [pin, setPin] = useState<{ left: number; top: number } | null>(null);
+  const played = useRef(onPlay);
+  played.current = onPlay;
   const wrap = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -1129,7 +1399,8 @@ export function Mountains({ className = "" }: { className?: string }) {
     if (!host || !el || !ctx) return;
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const ripples: Ripple[] = [];
+    const life: Life = { ripples: [], visitors: [], fish: [], climbers: [] };
+    const { ripples } = life;
     let layers: Layers | null = null;
     let raf = 0;
     let visible = false;
@@ -1147,14 +1418,16 @@ export function Mountains({ className = "" }: { className?: string }) {
       el.width = cw;
       el.height = ch;
       layers = paint(cw, ch, palette());
-      frame(ctx, layers, t, ripples);
+      const { s, ox, oy } = layers.v;
+      setPin({ left: (ox + PINNED.x * s) / dpr, top: (oy + PINNED.y * s) / dpr });
+      frame(ctx, layers, t, life);
     };
 
     const loop = (now: number) => {
       raf = 0;
       t += Math.min(0.1, (now - last) / 1000);
       last = now;
-      if (layers) frame(ctx, layers, t, ripples);
+      if (layers) frame(ctx, layers, t, life);
       if (visible && !document.hidden) raf = requestAnimationFrame(loop);
     };
     const start = () => {
@@ -1181,23 +1454,86 @@ export function Mountains({ className = "" }: { className?: string }) {
     const onVisibility = () => start();
     document.addEventListener("visibilitychange", onVisibility);
 
-    // Touching the lake leaves ripples.
-    let lastRipple = 0;
-    const onPointer = (event: PointerEvent) => {
-      if (!layers || still) return;
-      if (event.type === "pointermove" && t - lastRipple < 0.14) return;
+    const locate = (event: MouseEvent, { s, ox, oy }: View): Pt => {
       const rect = el.getBoundingClientRect();
       const dpr = el.width / rect.width;
-      const { s, ox, oy } = layers.v;
-      const x = ((event.clientX - rect.left) * dpr - ox) / s;
-      const y = ((event.clientY - rect.top) * dpr - oy) / s;
-      if (y < WATER + 4 || y > shoreY(x) - 3) return;
+      return {
+        x: ((event.clientX - rect.left) * dpr - ox) / s,
+        y: ((event.clientY - rect.top) * dpr - oy) / s,
+      };
+    };
+
+    // Passing over the lake leaves ripples; a hand shows where a click does something.
+    let lastRipple = 0;
+    const onMove = (event: PointerEvent) => {
+      if (!layers) return;
+      const { x, y } = locate(event, layers.v);
+      const ground = groundAt(x, y);
+      el.style.cursor = ground ? "pointer" : "";
+      if (still || ground?.kind !== "lake" || t - lastRipple < 0.14) return;
       lastRipple = t;
       ripples.push({ x, y, born: t });
-      if (ripples.length > 14) ripples.shift();
+      if (ripples.length > 60) ripples.shift();
     };
-    el.addEventListener("pointermove", onPointer);
-    el.addEventListener("pointerdown", onPointer);
+
+    const onClick = (event: MouseEvent) => {
+      if (!layers) return;
+      const { v } = layers;
+      const { x, y } = locate(event, v);
+      const ground = groundAt(x, y);
+      if (!ground) return;
+
+      const add = <T,>(list: T[], item: T) => {
+        list.push(item);
+        if (list.length > MAX_LIFE) list.shift();
+      };
+
+      if (ground.kind === "land") {
+        add(life.visitors, {
+          x,
+          y,
+          k: ground.near ? 1.2 : 0.75,
+          coat: any(COATS),
+          pants: "#2b3150",
+          head: "#e8c3a0",
+          hat: any(["#f4f1ea", "#c4573f", "#2f3d66", undefined]),
+          // The camera fires when (t + phase) wraps at 5.5s: first shot right after arriving.
+          phase: 5.5 - ((t + 0.7) % 5.5),
+          role: "photo",
+          born: still ? t - 1 : t,
+        });
+        plink("person");
+      } else if (ground.kind === "lake") {
+        const period = 2.2 + Math.random() * 1.4;
+        add(life.fish, {
+          x,
+          y,
+          period,
+          tint: any(FISH_TINTS),
+          landed: -1,
+          // With motion reduced the one frame we draw catches it mid-jump.
+          born: still ? t - JUMP / 2 : t,
+        });
+        if (!still) ripples.push({ x, y, born: t });
+        plink("fish");
+      } else {
+        // The top of the canvas fades into the page; stop climbers short of it.
+        const ceiling = (v.ch * 0.2 - v.oy) / v.s;
+        add(life.climbers, {
+          from: { x, y },
+          to: summit(ground.index, x, y, ceiling),
+          k: PEAKS[ground.index].k,
+          coat: any(COATS),
+          helmet: any(["#f0c64a", "#f4f1ea", "#e0533d"]),
+          born: still ? t - 120 : t,
+        });
+        plink("climber");
+      }
+      played.current?.();
+      if (still) frame(ctx, layers, t, life);
+    };
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("click", onClick);
 
     return () => {
       cancelAnimationFrame(raf);
@@ -1206,14 +1542,19 @@ export function Mountains({ className = "" }: { className?: string }) {
       theme.disconnect();
       seen.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
-      el.removeEventListener("pointermove", onPointer);
-      el.removeEventListener("pointerdown", onPointer);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("click", onClick);
     };
   }, []);
 
   return (
     <div ref={wrap} className={`scene ${className}`} aria-hidden>
       <canvas ref={ref} className="absolute inset-0 block size-full" />
+      {children && pin && (
+        <div className="scene-pin" style={pin}>
+          {children}
+        </div>
+      )}
     </div>
   );
 }

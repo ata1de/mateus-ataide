@@ -4,6 +4,8 @@ import { useEffect, useState, type CSSProperties } from "react";
 import avatar from "@/assets/avatar.jpg";
 import { BrandIcon, Page } from "@/components/Chrome";
 import { EntryLink } from "@/components/EntryLink";
+import { Location } from "@/components/Location";
+import { DreamTrip } from "@/components/Kamakura";
 import { posts } from "@/content/posts";
 import { contact } from "@/lib/content";
 import { useCopy } from "@/lib/prefs";
@@ -11,15 +13,15 @@ import { useCopy } from "@/lib/prefs";
 const SITE_URL = "https://mateusataide.com/";
 
 const DESCRIPTION =
-  "Mateus Ataide, a software engineer from Brazil building payments at Stone — and applied AI on the side.";
+  "Software engineer at Stone, from Recife, Brazil. Payments, distributed systems and the odd painted mountain.";
 
 export const Route = createFileRoute("/")({
   component: Home,
   head: () => ({
     meta: [
-      { title: "Mateus Ataide" },
+      { title: "Mateus Ataide — Software Engineer" },
       { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: "Mateus Ataide" },
+      { property: "og:title", content: "Mateus Ataide — Software Engineer" },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:url", content: SITE_URL },
     ],
@@ -36,10 +38,19 @@ const step = (i: number) => ({ animationDelay: `${0.09 * i}s` }) as CSSPropertie
  * page always fits without scrolling.
  */
 function Gap({ min = 12, max = 48 }: { min?: number; max?: number }) {
-  return <div aria-hidden className="flex-1" style={{ minHeight: min, maxHeight: max }} />;
+  // On short screens the minimum shrinks too (min/8 vh is min px at 800px tall).
+  return (
+    <div
+      aria-hidden
+      className="flex-1"
+      style={{ minHeight: `min(${min}px, ${min / 8}vh)`, maxHeight: max }}
+    />
+  );
 }
 
-const PROSE = "text-[0.9375rem] leading-[1.65] text-ink-soft sm:text-base";
+// 14px on phones and on laptops shorter than 820px; 15px where there's room.
+const PROSE =
+  "text-sm leading-[1.6] text-pretty [@media(max-height:700px)]:leading-[1.5] text-ink-soft [@media(min-height:820px)]:sm:text-[0.9375rem] [@media(min-height:820px)]:sm:leading-[1.65]";
 
 function Home() {
   const t = useCopy();
@@ -56,14 +67,22 @@ function Home() {
         />
         <div>
           <h1 className="text-base leading-tight font-medium text-ink">Mateus Ataide</h1>
-          <p className="mt-0.5 text-sm text-muted">{t.role}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+            {t.role}
+            <span aria-hidden>·</span>
+            <Location label={t.home.label} caption={t.home.caption} />
+          </p>
         </div>
       </header>
 
       <Gap min={16} max={56} />
       {t.intro.map((paragraph, p) => (
-        <div key={p} className="contents">
+        // The first paragraph carries the dream-trip note in the left margin.
+        <div key={p} className={p === 0 ? "relative" : "contents"}>
           {p > 0 && <Gap min={10} max={28} />}
+          {p === 0 && (
+            <DreamTrip note={t.dream.note} place={t.dream.place} className="hidden xl:block" />
+          )}
           <p className={`blur-in ${PROSE}`} style={step(2 + p)}>
             {paragraph.map((part, i) => {
               if (typeof part === "string") return part;

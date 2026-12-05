@@ -14,9 +14,16 @@ import { PrefsProvider, THEME_BOOT, useCopy } from "@/lib/prefs";
 import appCss from "../styles.css?url";
 
 const SITE_URL = "https://mateusataide.com/";
+const TITLE = "Mateus Ataide — Software Engineer";
+/*
+ * Link previews use the square portrait, so chat apps (WhatsApp, iMessage,
+ * Slack) show a compact card with the photo beside the title instead of a
+ * wide banner.
+ */
+const IMAGE = `${SITE_URL}avatar.jpg`;
 
 const DESCRIPTION =
-  "Mateus Ataide, a software engineer from Brazil building payments at Stone — and applied AI on the side.";
+  "Software engineer at Stone, from Recife, Brazil. Payments, distributed systems and the odd painted mountain.";
 
 function NotFoundComponent() {
   const t = useCopy();
@@ -71,15 +78,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#f6f6f4", media: "(prefers-color-scheme: light)" },
       { name: "theme-color", content: "#171716", media: "(prefers-color-scheme: dark)" },
       { property: "og:site_name", content: "Mateus Ataide" },
-      { property: "og:title", content: "Mateus Ataide" },
+      { property: "og:title", content: TITLE },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
       { property: "og:url", content: SITE_URL },
-      { property: "og:image", content: `${SITE_URL}og.png` },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Mateus Ataide" },
+      { property: "og:image", content: IMAGE },
+      { property: "og:image:width", content: "512" },
+      { property: "og:image:height", content: "512" },
+      { property: "og:image:alt", content: "Mateus Ataide" },
+      { property: "og:locale", content: "en_US" },
+      { property: "og:locale:alternate", content: "pt_BR" },
+      { name: "twitter:card", content: "summary" },
+      { name: "twitter:title", content: TITLE },
       { name: "twitter:description", content: DESCRIPTION },
-      { name: "twitter:image", content: `${SITE_URL}og.png` },
+      { name: "twitter:image", content: IMAGE },
     ],
     links: [
       { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
@@ -89,7 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Caveat:wght@500;600&display=swap",
       },
       { rel: "stylesheet", href: appCss },
     ],
